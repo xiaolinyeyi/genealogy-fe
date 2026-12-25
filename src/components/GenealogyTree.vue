@@ -37,7 +37,9 @@
 
 <script>
 import { inject, watch } from 'vue'
-import People from '@/utils/people.js'
+import { ElMessage } from 'element-plus'
+import People, { sortByBirthday } from '@/utils/people.js'
+import { hasFileHandle } from '@/utils/store.js'
 import html2canvas from 'html2canvas'
 import PeopleEditDialog from './PeopleEditDialog.vue'
 import SpouseListDialog from './SpouseListDialog.vue'
@@ -104,6 +106,10 @@ export default {
             return this.allPeople[this.menu.peopleId.toString()]
         },
         showMenu: function(event, node) {
+            if (!hasFileHandle()) { // 没有句柄就写不回文件，编辑入口直接不给
+                ElMessage.info("请先点击「打开家谱」选择家谱文件，之后才能编辑")
+                return
+            }
             this.menu = { visible: true, x: event.clientX, y: event.clientY, peopleId: node.id }
         },
         closeMenu: function() {
@@ -161,9 +167,10 @@ export default {
                     let node = {'label': people.name, 'id': people.id, 'isOwner': this.peopleIsFamilyOwnerWithID(people.id)}
                     if (people.children != undefined) {
                         let childrenNode = []
-                        for (let ci = 0; ci < people.children.length; ci++) {
-                            childrenNode.push(peopleNode[people.children[ci]])
-                            delete peopleNode[people.children[ci]] // 删除缓存的孩子节点信息，节省内存
+                        const childIDs = sortByBirthday(allPeople, people.children) // 有生日的按长幼排序
+                        for (let ci = 0; ci < childIDs.length; ci++) {
+                            childrenNode.push(peopleNode[childIDs[ci]])
+                            delete peopleNode[childIDs[ci]] // 删除缓存的孩子节点信息，节省内存
                         }
                         node['children'] = childrenNode
                     }

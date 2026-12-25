@@ -4,6 +4,7 @@ import GenealogyTree from './components/GenealogyTree.vue'
 import GenealogyTable from './components/GenealogyTable.vue'
 import GenealogySacrifice from './components/GenealogySacrifice.vue'
 import GenealogyAbout from './components/GenealogyAbout.vue'
+import GenealogyDownload from './components/GenealogyDownload.vue'
 
 //路由数组
 const routes = [
@@ -35,6 +36,11 @@ const routes = [
         path: "/about",
         name: "about",
         component: GenealogyAbout
+    },
+    {
+        path: "/download",
+        name: "download",
+        component: GenealogyDownload
     }
 ]
 //路由对象

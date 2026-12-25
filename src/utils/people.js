@@ -1,3 +1,30 @@
+// 有精确生日（birthday.date）的按时间升序排，没有生日的保持原顺序排在后面
+export function sortByBirthday(allPeople, ids) {
+    if (ids == null) {
+        return ids
+    }
+    const dated = []
+    const undated = []
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i]
+        const peopleInfo = allPeople[id] != null ? allPeople[id] : allPeople[id.toString()]
+        let time = null
+        if (peopleInfo != null && peopleInfo.birthday != null && typeof peopleInfo.birthday === "object" && peopleInfo.birthday.date) {
+            const parsed = Date.parse(peopleInfo.birthday.date)
+            if (!isNaN(parsed)) {
+                time = parsed
+            }
+        }
+        if (time == null) {
+            undated.push(id)
+        } else {
+            dated.push({ id: id, time: time, index: i })
+        }
+    }
+    dated.sort((a, b) => (a.time - b.time) || (a.index - b.index))
+    return dated.map((item) => item.id).concat(undated)
+}
+
 class People {
     constructor(peopleInfo) {
         if (peopleInfo == null) {

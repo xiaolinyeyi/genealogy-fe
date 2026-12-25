@@ -132,6 +132,12 @@ export function pruneEmptyFields(people) {
     return people
 }
 
+// 家谱里的更新时间写成中文日期，如“2026年2月27日”
+function todayText() {
+    const now = new Date()
+    return now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日"
+}
+
 export function buildGenealogyJSON(globalVars, allPeopleOverride) {
     const source = allPeopleOverride != null ? allPeopleOverride : globalVars.allPeople
     const allPeople = []
@@ -144,9 +150,10 @@ export function buildGenealogyJSON(globalVars, allPeopleOverride) {
         baseInfo: globalVars.baseInfo,
         allPeople: allPeople
     }
-    if (globalVars.about != null) {
-        json.about = globalVars.about
-    }
+    // 每次落盘都把 about.updateTime 刷成当天；原来没有 about 就补一个
+    const about = globalVars.about != null ? JSON.parse(JSON.stringify(globalVars.about)) : {}
+    about.updateTime = todayText()
+    json.about = about
     return json
 }
 
@@ -229,6 +236,28 @@ function fileNameOf(globalVars) {
 }
 
 /**
+ * 在 people 上补一条指向 spouse 的 spouses 记录；已存在则只更新结婚时间
+ * @param {object} people 被写入 spouses 的一方
+ * @param {object} spouse 配偶
+ * @param {string} time 结婚时间，空串表示清掉
+ */
+function linkSpouse(people, spouse, time) {
+    if (people.spouses == null) {
+        people.spouses = []
+    }
+    let entry = people.spouses.find((item) => Number(item.id) == Number(spouse.id))
+    if (entry == null) {
+        entry = { id: Number(spouse.id) }
+        people.spouses.push(entry)
+    }
+    if (time != "") {
+        entry.time = time
+    } else {
+        delete entry.time
+    }
+}
+
+/**
  * 保存一个人，并按上下文维护关系；先写文件，再把文件读回来刷新页面
  * @param {object} globalVars provide 出来的全局响应式数据
  * @param {object} draft 待保存的人物原始数据，新增时 id 为空
@@ -263,20 +292,10 @@ export async function savePeople(globalVars, draft, ctx) {
     }
 
     if (owner != null && context.relation == "spouse") {
-        if (owner.spouses == null) {
-            owner.spouses = []
-        }
-        let entry = owner.spouses.find((item) => Number(item.id) == Number(people.id))
-        if (entry == null) {
-            entry = { id: Number(people.id) }
-            owner.spouses.push(entry)
-        }
+        // 夫妻关系是双向的，两边都要有指向对方的 spouses 节点
         const time = (context.marriageTime || "").trim()
-        if (time != "") {
-            entry.time = time
-        } else {
-            delete entry.time
-        }
+        linkSpouse(owner, people, time)
+        linkSpouse(people, owner, time)
     }
 
     // 第一步：写文件

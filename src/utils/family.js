@@ -1,4 +1,4 @@
-import People from "./people"
+import People, { sortByBirthday } from "./people"
 
 class Family {
     constructor(allPeople, ownerID) {
@@ -54,8 +54,9 @@ class Family {
         var children = null
         if (metadata.children != null && metadata.children.length > 0) {
             children = new Array()
-            for (let k = 0; k < metadata.children.length; k++) {
-                const childID = metadata.children[k]
+            const childIDs = sortByBirthday(allPeople, metadata.children) // 有生日的按长幼排序
+            for (let k = 0; k < childIDs.length; k++) {
+                const childID = childIDs[k]
                 let child = new People(allPeople[childID.toString()])
                 if (child != null) {
                     child.relationship = child.metadata.sex == false ? "女" : "子"
